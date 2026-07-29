@@ -1,25 +1,11 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import TagExplorer, { type TagRecord } from "../../components/TagExplorer";
-import { getPosts, getTags, postUrl, withBase } from "../../lib/content";
+import TagExplorer from "../../components/TagExplorer";
+import { getPosts, getTags, withBase } from "../../lib/content";
 
 const posts = await getPosts();
 const tags = getTags(posts);
-const records: TagRecord[] = posts.map((post) => ({
-  id: post.id,
-  url: postUrl(post.id),
-  title: post.data.title,
-  excerpt: post.data.excerpt,
-  date: new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(post.data.date)),
-  country: post.data.country,
-  tags: post.data.tags,
-  image: post.data.images[0] ? withBase(post.data.images[0]) : undefined,
-  pointCount: post.data.locations.length,
-}));
+const indexUrl = withBase("/data/archive-index.json");
 ---
 
 <BaseLayout
@@ -36,6 +22,6 @@ const records: TagRecord[] = posts.map((post) => ({
       </p>
     </header>
 
-    <TagExplorer records={records} tags={tags} client:load />
+    <TagExplorer indexUrl={indexUrl} tags={tags} client:load />
   </main>
 </BaseLayout>

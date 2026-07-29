@@ -13,6 +13,8 @@ type SearchResult = {
   excerpt: string;
 };
 
+let fallbackRecordsPromise: Promise<FallbackRecord[]> | undefined;
+
 const baseUrl = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -24,7 +26,18 @@ function withBase(path: string) {
   return `${baseUrl}${path.replace(/^\.?\//, "")}`;
 }
 
-export default function SearchBox({ records }: { records: FallbackRecord[] }) {
+function loadFallbackRecords(indexUrl: string) {
+  fallbackRecordsPromise ??= fetch(indexUrl)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Archive index: ${response.status}`);
+      return response.json() as Promise<{ records: FallbackRecord[] }>;
+    })
+    .then((data) => data.records)
+    .catch(() => []);
+  return fallbackRecordsPromise;
+}
+
+export default function SearchBox({ indexUrl }: { indexUrl: string }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -71,6 +84,7 @@ export default function SearchBox({ records }: { records: FallbackRecord[] }) {
         })));
       } catch {
         const needle = value.toLocaleLowerCase("ru-RU");
+        const records = await loadFallbackRecords(indexUrl);
         setResults(
           records
             .filter((record) => (
@@ -86,7 +100,7 @@ export default function SearchBox({ records }: { records: FallbackRecord[] }) {
     }, 180);
 
     return () => window.clearTimeout(timer);
-  }, [query, records]);
+  }, [query, indexUrl]);
 
   return (
     <div className="search-box">

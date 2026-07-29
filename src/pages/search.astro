@@ -1,15 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SearchBox from "../components/SearchBox";
-import { getPosts, postUrl } from "../lib/content";
+import { withBase } from "../lib/content";
 
-const posts = await getPosts();
-const records = posts.map((post) => ({
-  url: postUrl(post.id),
-  title: post.data.title,
-  excerpt: post.data.excerpt,
-  tags: post.data.tags,
-}));
+const indexUrl = withBase("/data/archive-index.json");
 ---
 
 <BaseLayout
@@ -22,6 +16,6 @@ const records = posts.map((post) => ({
       <h1>Найти свою<br /><em>точку на карте</em></h1>
       <p>Ищите по местам, историям и деталям — поиск работает прямо в браузере.</p>
     </header>
-    <SearchBox records={records} client:load />
+    <SearchBox indexUrl={indexUrl} client:load />
   </main>
 </BaseLayout>

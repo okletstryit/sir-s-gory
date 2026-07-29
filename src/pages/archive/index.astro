@@ -1,0 +1,22 @@
+---
+import ArchiveListing from "../../components/ArchiveListing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getPosts } from "../../lib/content";
+
+const PAGE_SIZE = 36;
+const posts = await getPosts();
+const totalPages = Math.ceil(posts.length / PAGE_SIZE);
+---
+
+<BaseLayout
+  title="Все истории"
+  description="Полный хронологический архив путешествий Telegram-канала «Сэр с горы»."
+>
+  <ArchiveListing
+    posts={posts.slice(0, PAGE_SIZE)}
+    currentPage={1}
+    totalPages={totalPages}
+    totalPosts={posts.length}
+    pageSize={PAGE_SIZE}
+  />
+</BaseLayout>

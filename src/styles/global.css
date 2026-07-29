@@ -767,6 +767,38 @@ input {
   gap: 64px 26px;
 }
 
+.journal-more {
+  display: flex;
+  margin-top: 96px;
+  padding-top: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  border-top: 1px solid var(--line);
+}
+
+.journal-more p {
+  display: flex;
+  margin: 0;
+  align-items: baseline;
+  gap: 15px;
+}
+
+.journal-more strong {
+  color: var(--signal-deep);
+  font-family: var(--serif);
+  font-size: 42px;
+  font-weight: 400;
+}
+
+.journal-more span {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .post-card {
   animation: card-arrive 550ms both;
   animation-delay: var(--card-delay);
@@ -989,6 +1021,126 @@ input {
 .site-footer p span {
   color: var(--ink-soft);
   font-size: 11px;
+}
+
+/* Archive */
+.archive-page {
+  width: var(--page);
+  margin: 0 auto;
+  padding: 52px 0 120px;
+}
+
+.archive-hero {
+  display: grid;
+  padding-bottom: 76px;
+  grid-template-columns: 0.35fr 1fr 0.65fr;
+  align-items: end;
+  gap: 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.archive-hero > a {
+  align-self: start;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.archive-hero > a:hover {
+  color: var(--signal-deep);
+}
+
+.archive-hero h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(56px, 7vw, 108px);
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  line-height: 0.98;
+}
+
+.archive-hero h1 em {
+  color: var(--signal-deep);
+  font-style: normal;
+}
+
+.archive-hero > p {
+  max-width: 430px;
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.archive-list {
+  padding-top: 54px;
+}
+
+.archive-list__header {
+  display: flex;
+  margin-bottom: 54px;
+  padding-bottom: 15px;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.archive-pagination {
+  display: grid;
+  min-height: 70px;
+  margin-top: 100px;
+  padding-top: 24px;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 30px;
+  border-top: 1px solid var(--line);
+}
+
+.archive-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.archive-pagination > div a,
+.archive-pagination > div span {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.archive-pagination > div a:hover {
+  border-color: var(--ink);
+}
+
+.archive-pagination > div a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--signal);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.archive-pagination__step {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.archive-pagination__step:last-child {
+  text-align: right;
+}
+
+.archive-pagination__step:hover {
+  color: var(--signal-deep);
 }
 
 .footer-links {
@@ -1950,6 +2102,14 @@ input {
     grid-template-columns: 1fr;
   }
 
+  .archive-hero {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .archive-hero > a {
+    grid-column: 1 / -1;
+  }
+
   .archive-nav-card {
     min-height: 260px;
   }
@@ -2128,6 +2288,51 @@ input {
   .journal-section,
   .tag-page {
     padding: 78px 0;
+  }
+
+  .journal-more {
+    margin-top: 68px;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .journal-more p {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .archive-page {
+    padding: 32px 0 80px;
+  }
+
+  .archive-hero {
+    padding-bottom: 52px;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .archive-hero > a {
+    grid-column: auto;
+  }
+
+  .archive-hero h1 {
+    font-size: clamp(48px, 14vw, 70px);
+  }
+
+  .archive-pagination {
+    margin-top: 70px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .archive-pagination > div {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-content: center;
+  }
+
+  .archive-pagination__step {
+    grid-row: 2;
   }
 
   .post-grid {

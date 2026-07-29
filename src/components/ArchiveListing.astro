@@ -1,0 +1,91 @@
+---
+import PostCard from "./PostCard.astro";
+import type { Post } from "../lib/content";
+import { withBase } from "../lib/content";
+
+interface Props {
+  posts: Post[];
+  currentPage: number;
+  totalPages: number;
+  totalPosts: number;
+  pageSize: number;
+}
+
+const {
+  posts,
+  currentPage,
+  totalPages,
+  totalPosts,
+  pageSize,
+} = Astro.props;
+
+function pageUrl(page: number) {
+  return withBase(page === 1 ? "/archive/" : `/archive/${page}/`);
+}
+
+const visiblePages = Array.from(
+  new Set([
+    1,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    totalPages,
+  ].filter((page) => page >= 1 && page <= totalPages)),
+);
+---
+
+<main class="archive-page" data-pagefind-ignore>
+  <section class="archive-hero">
+    <a href={withBase("/")}>← Вернуться на главную</a>
+    <div>
+      <span class="section-kicker">Полный полевой журнал</span>
+      <h1>Все истории<br /><em>по хронологии</em></h1>
+    </div>
+    <p>
+      {totalPosts} записей из поездок. Это статический архив:
+      каждая страница собрана заранее, быстро открывается и индексируется поиском.
+    </p>
+  </section>
+
+  <section class="archive-list">
+    <header class="archive-list__header">
+      <span>Страница {currentPage} из {totalPages}</span>
+      <span>Сначала новые</span>
+    </header>
+
+    <div class="post-grid">
+      {posts.map((post, index) => (
+        <PostCard
+          post={post}
+          index={(currentPage - 1) * pageSize + index}
+        />
+      ))}
+    </div>
+
+    <nav class="archive-pagination" aria-label="Страницы архива">
+      {currentPage > 1 && (
+        <a class="archive-pagination__step" href={pageUrl(currentPage - 1)}>
+          ← Новее
+        </a>
+      )}
+      <div>
+        {visiblePages.map((page, index) => (
+          <>
+            {index > 0 && page - visiblePages[index - 1] > 1 && <span>…</span>}
+            <a
+              href={pageUrl(page)}
+              aria-current={page === currentPage ? "page" : undefined}
+            >
+              {page}
+            </a>
+          </>
+        ))}
+      </div>
+      {currentPage < totalPages && (
+        <a class="archive-pagination__step" href={pageUrl(currentPage + 1)}>
+          Старее →
+        </a>
+      )}
+    </nav>
+  </section>
+</main>

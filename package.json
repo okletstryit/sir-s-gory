@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "discover:series": "node scripts/discover-series.mjs",
     "import:telegram": "node scripts/import-telegram.mjs",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",

@@ -6,6 +6,7 @@ import { getPosts, getTags, postUrl, tagUrl, withBase } from "../lib/content";
 
 const posts = await getPosts();
 const tags = getTags(posts);
+const latestPosts = posts.slice(0, 24);
 const pointCount = posts.reduce((total, post) => total + post.data.locations.length, 0);
 const mapPoints: MapPoint[] = posts
   .slice()
@@ -109,16 +110,26 @@ const mapPoints: MapPoint[] = posts
       <div class="section-heading section-heading--line">
         <div>
           <span class="section-kicker">Полевой журнал</span>
-          <h2>{posts.length} записей<br /><em>с дороги</em></h2>
+          <h2>Свежие записи<br /><em>с дороги</em></h2>
         </div>
         <p>
-          Материалы идут в обратной хронологии канала. Новые импортированные
-          серии автоматически встанут сюда по дате публикации.
+          Здесь — последние материалы в обратной хронологии. Полный журнал
+          разбит на быстрые статические страницы и доступен по ссылке ниже.
         </p>
       </div>
 
       <div class="post-grid">
-        {posts.map((post, index) => <PostCard post={post} index={index} />)}
+        {latestPosts.map((post, index) => <PostCard post={post} index={index} />)}
+      </div>
+
+      <div class="journal-more">
+        <p>
+          <strong>{posts.length}</strong>
+          <span>записей уже собрано в полном архиве</span>
+        </p>
+        <a class="button button--accent" href={withBase("/archive/")}>
+          Открыть весь журнал →
+        </a>
       </div>
     </section>
 

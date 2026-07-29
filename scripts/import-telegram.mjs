@@ -2,6 +2,7 @@ import { load } from "cheerio";
 import TurndownService from "turndown";
 import {
   mkdir,
+  readdir,
   readFile,
   writeFile,
 } from "node:fs/promises";
@@ -30,6 +31,200 @@ const series = [
     lastId: 5634,
     before: 5640,
     exclude: new Set([5633]),
+  },
+  {
+    slug: "москва_глазами_туриста",
+    country: "Россия",
+    firstId: 5637,
+    lastId: 5846,
+    before: 5860,
+    exclude: new Set([5765, 5787, 5825]),
+  },
+  {
+    slug: "тоже_поволжье",
+    country: "Россия",
+    firstId: 5858,
+    lastId: 5980,
+    before: 5990,
+    exclude: new Set([5911]),
+  },
+  {
+    slug: "албания",
+    country: "Албания",
+    firstId: 5998,
+    lastId: 6165,
+    before: 6175,
+    exclude: new Set(),
+  },
+  {
+    slug: "галлотур",
+    country: "Россия",
+    firstId: 6182,
+    lastId: 6456,
+    before: 6465,
+    exclude: new Set([6258, 6421, 6429, 6455]),
+  },
+  {
+    slug: "садовое_кольцо",
+    country: "Россия",
+    firstId: 6495,
+    lastId: 6617,
+    before: 6625,
+    exclude: new Set([6510, 6558, 6608, 6611, 6616]),
+  },
+  {
+    slug: "плёс",
+    country: "Россия",
+    firstId: 6624,
+    lastId: 6752,
+    before: 6760,
+    exclude: new Set([6704]),
+  },
+  {
+    slug: "музейные_каникулы",
+    country: "Россия",
+    firstId: 6838,
+    lastId: 7002,
+    before: 7010,
+    exclude: new Set([6871, 6880, 6889, 6951, 6983]),
+  },
+  {
+    slug: "сибирь_начало",
+    country: "Россия",
+    firstId: 7012,
+    lastId: 7272,
+    before: 7280,
+    exclude: new Set([7064, 7074, 7208, 7254]),
+  },
+  {
+    slug: "красноярск",
+    country: "Россия",
+    firstId: 7406,
+    lastId: 7615,
+    before: 7625,
+    exclude: new Set([7466, 7536, 7584]),
+  },
+  {
+    slug: "большая_засечная_черта",
+    country: "Россия",
+    firstId: 7646,
+    lastId: 7839,
+    before: 7848,
+    exclude: new Set([7662, 7703, 7706, 7746, 7799, 7835]),
+  },
+  {
+    slug: "русский_север",
+    country: "Россия",
+    firstId: 7865,
+    lastId: 8333,
+    before: 8340,
+    exclude: new Set([7874, 7921, 7980, 8047, 8090, 8164, 8205, 8262, 8330]),
+  },
+  {
+    slug: "по_нерли",
+    country: "Россия",
+    firstId: 8343,
+    lastId: 8431,
+    before: 8440,
+    exclude: new Set([8393]),
+  },
+  {
+    slug: "волжско_уральская",
+    country: "Россия",
+    firstId: 8460,
+    lastId: 8675,
+    before: 8683,
+    exclude: new Set([8500, 8567, 8607, 8626, 8631]),
+  },
+  {
+    slug: "кндр",
+    country: "КНДР",
+    firstId: 8685,
+    lastId: 8994,
+    before: 9002,
+    exclude: new Set([8723, 8797, 8855, 8919, 8989]),
+  },
+  {
+    slug: "владивосток",
+    country: "Россия",
+    firstId: 9042,
+    lastId: 9210,
+    before: 9220,
+    exclude: new Set([9072, 9131, 9200]),
+  },
+  {
+    slug: "гатчина",
+    country: "Россия",
+    firstId: 9221,
+    lastId: 9337,
+    before: 9345,
+    exclude: new Set([9233, 9288]),
+  },
+  {
+    slug: "казань",
+    country: "Россия",
+    firstId: 9352,
+    lastId: 9538,
+    before: 9548,
+    exclude: new Set([9393, 9448]),
+  },
+  {
+    slug: "саудовская_аравия",
+    country: "Саудовская Аравия",
+    firstId: 9550,
+    lastId: 9757,
+    before: 9765,
+    exclude: new Set([9613, 9621, 9651, 9667, 9715, 9731]),
+  },
+  {
+    slug: "филиалы_музеев",
+    country: "Россия",
+    firstId: 9904,
+    lastId: 10082,
+    before: 10090,
+    exclude: new Set([
+      9911,
+      9922,
+      9942,
+      9960,
+      9961,
+      9962,
+      9965,
+      9966,
+      9975,
+      9984,
+      10005,
+      10035,
+      10045,
+      10046,
+      10051,
+      10066,
+      10076,
+    ]),
+  },
+  {
+    slug: "боровск",
+    country: "Россия",
+    firstId: 10165,
+    lastId: 10286,
+    before: 10295,
+    exclude: new Set([10183, 10190, 10200, 10210, 10252, 10284]),
+  },
+  {
+    slug: "мещёра",
+    country: "Россия",
+    firstId: 10354,
+    lastId: 10466,
+    before: 10475,
+    exclude: new Set([10374, 10383, 10392, 10443]),
+  },
+  {
+    slug: "тутаев",
+    country: "Россия",
+    firstId: 10527,
+    lastId: 10584,
+    before: 10592,
+    exclude: new Set([10528, 10538, 10559, 10560, 10564]),
   },
 ];
 
@@ -225,6 +420,17 @@ async function downloadMedia(post) {
   const targetDir = path.join(mediaRoot, String(post.id));
   await mkdir(targetDir, { recursive: true });
 
+  try {
+    const existing = (await readdir(targetDir))
+      .filter((fileName) => /^\d{2}\.(?:jpe?g|png|webp)$/iu.test(fileName))
+      .sort();
+    if (existing.length === post.mediaUrls.length) {
+      return existing.map((fileName) => `/media/${post.id}/${fileName}`);
+    }
+  } catch {
+    // The directory is created above, but a fresh import may still race the FS.
+  }
+
   return Promise.all(
     post.mediaUrls.map(async (url, index) => {
       const response = await fetch(url, {
@@ -323,7 +529,13 @@ async function main() {
             ...post,
             country: item.country,
             series: item.slug,
-            tags: [...new Set([...post.tags, item.slug])],
+            tags: [
+              ...new Set([
+                ...post.tags,
+                normalizeTag(item.country.replace(/\s+/gu, "_")),
+                item.slug,
+              ]),
+            ],
           });
         }
       }

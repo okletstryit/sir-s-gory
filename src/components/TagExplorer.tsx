@@ -24,14 +24,38 @@ function pluralRu(value: number, forms: [string, string, string]) {
 }
 
 export default function TagExplorer({
-  records,
+  indexUrl,
   tags,
 }: {
-  records: TagRecord[];
+  indexUrl: string;
   tags: TagCount[];
 }) {
   const [selected, setSelected] = useState<string[]>([]);
+  const [records, setRecords] = useState<TagRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch(indexUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Archive index: ${response.status}`);
+        return response.json() as Promise<{ records: TagRecord[] }>;
+      })
+      .then((data) => {
+        if (active) setRecords(data.records);
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [indexUrl]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -110,8 +134,8 @@ export default function TagExplorer({
           )}
         </div>
         <div>
-          <strong>{results.length}</strong>
-          <span>{pluralRu(results.length, ["материал", "материала", "материалов"])}</span>
+          <strong>{loading ? "…" : results.length}</strong>
+          <span>{loading ? "загружаем архив" : pluralRu(results.length, ["материал", "материала", "материалов"])}</span>
         </div>
         {selected.length > 0 && (
           <button className="tag-reset" type="button" onClick={() => setSelected([])}>
@@ -155,7 +179,7 @@ export default function TagExplorer({
         ))}
       </div>
 
-      {!results.length && (
+      {!loading && !results.length && (
         <div className="tag-no-results">
           <strong>Такого пересечения пока нет</strong>
           <p>Уберите одну из меток или начните новую комбинацию.</p>

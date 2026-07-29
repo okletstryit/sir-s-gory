@@ -46,7 +46,7 @@ const socialImage = new URL(withBase(image), Astro.site ?? Astro.url).toString()
 
       <nav class="site-nav" aria-label="Основная навигация">
         <a href={withBase("/#map")}>Карта</a>
-        <a href={withBase("/#journal")}>Истории</a>
+        <a href={withBase("/archive/")}>Истории</a>
         <a href={withBase("/tags/")}>Хештеги</a>
         <a class="search-link" href={withBase("/search/")} aria-label="Поиск">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -70,6 +70,7 @@ const socialImage = new URL(withBase(image), Astro.site ?? Astro.url).toString()
       </div>
       <div class="footer-links">
         <a href="https://t.me/sir_s_gory" target="_blank" rel="noreferrer">Telegram ↗</a>
+        <a href={withBase("/archive/")}>Все истории</a>
         <a href={withBase("/search/")}>Поиск</a>
         <a href={withBase("/#map")}>Карта точек</a>
       </div>

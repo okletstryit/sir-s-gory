@@ -1,0 +1,47 @@
+---
+import ArchiveListing from "../../components/ArchiveListing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getPosts } from "../../lib/content";
+
+export async function getStaticPaths() {
+  const pageSize = 36;
+  const posts = await getPosts();
+  const totalPages = Math.ceil(posts.length / pageSize);
+
+  return Array.from({ length: Math.max(totalPages - 1, 0) }, (_, index) => {
+    const currentPage = index + 2;
+    const offset = (currentPage - 1) * pageSize;
+
+    return {
+      params: { page: String(currentPage) },
+      props: {
+        posts: posts.slice(offset, offset + pageSize),
+        currentPage,
+        totalPages,
+        totalPosts: posts.length,
+      },
+    };
+  });
+}
+
+const {
+  posts,
+  currentPage,
+  totalPages,
+  totalPosts,
+} = Astro.props;
+const pageSize = 36;
+---
+
+<BaseLayout
+  title={`Все истории · страница ${currentPage}`}
+  description={`Страница ${currentPage} полного архива путешествий Telegram-канала «Сэр с горы».`}
+>
+  <ArchiveListing
+    posts={posts}
+    currentPage={currentPage}
+    totalPages={totalPages}
+    totalPosts={totalPosts}
+    pageSize={pageSize}
+  />
+</BaseLayout>
