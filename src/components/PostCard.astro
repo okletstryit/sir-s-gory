@@ -1,0 +1,42 @@
+---
+import type { Post } from "../lib/content";
+import { formatDate, pluralRu, postUrl, tagUrl, withBase } from "../lib/content";
+
+interface Props {
+  post: Post;
+  index?: number;
+}
+
+const { post, index = 0 } = Astro.props;
+const cover = post.data.images[0] ? withBase(post.data.images[0]) : undefined;
+const url = postUrl(post.id);
+---
+
+<article class="post-card" style={`--card-delay:${Math.min(index, 8) * 55}ms`}>
+  <a class="post-card__image" href={url} aria-label={post.data.title}>
+    {cover ? (
+      <img src={cover} alt="" loading="lazy" />
+    ) : (
+      <span class="post-card__placeholder">#{post.data.telegramId}</span>
+    )}
+    <span class="post-card__number">{String(index + 1).padStart(2, "0")}</span>
+  </a>
+  <div class="post-card__body">
+    <div class="post-card__meta">
+      <time datetime={post.data.date}>{formatDate(post.data.date)}</time>
+      <span>{post.data.country}</span>
+      <span>
+        {post.data.locations.length}
+        {" "}
+        {pluralRu(post.data.locations.length, ["точка", "точки", "точек"])}
+      </span>
+    </div>
+    <h3><a href={url}>{post.data.title}</a></h3>
+    <p>{post.data.excerpt}</p>
+    <div class="tag-row">
+      {post.data.tags.map((tag) => (
+        <a href={tagUrl(tag)}>#{tag}</a>
+      ))}
+    </div>
+  </div>
+</article>

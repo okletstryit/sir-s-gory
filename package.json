@@ -1,0 +1,32 @@
+{
+  "name": "sir-s-gory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "import:telegram": "node scripts/import-telegram.mjs",
+    "build": "astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.2.2",
+    "@astrojs/react": "latest",
+    "astro": "latest",
+    "cheerio": "latest",
+    "leaflet": "latest",
+    "pagefind": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "turndown": "latest"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/leaflet": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/turndown": "latest",
+    "typescript": "latest"
+  }
+}

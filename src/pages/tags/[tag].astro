@@ -1,0 +1,44 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostCard from "../../components/PostCard.astro";
+import { getPosts, getTags, pluralRu, withBase } from "../../lib/content";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return getTags(posts).map(([tag]) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts.filter((post) => post.data.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout
+  title={`#${tag}`}
+  description={`Публикации канала «Сэр с горы» по хештегу #${tag}.`}
+>
+  <main class="tag-page" data-pagefind-ignore>
+    <header class="tag-hero">
+      <a href={withBase("/")}>← Вернуться к архиву</a>
+      <span class="section-kicker">Навигация по архиву</span>
+      <h1>#{tag}</h1>
+      <p>
+        {posts.length}
+        {" "}
+        {pluralRu(posts.length, ["история", "истории", "историй"])}
+        {" "}в полевом журнале
+      </p>
+      <a class="tag-merge-action" href={withBase(`/tags/?tags=${encodeURIComponent(tag)}`)}>
+        + объединить с другим хештегом
+      </a>
+    </header>
+
+    <div class="post-grid">
+      {posts.map((post, index) => <PostCard post={post} index={index} />)}
+    </div>
+  </main>
+</BaseLayout>

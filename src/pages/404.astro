@@ -1,0 +1,13 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { withBase } from "../lib/content";
+---
+
+<BaseLayout title="Маршрут потерян">
+  <main class="not-found" data-pagefind-ignore>
+    <span>404</span>
+    <h1>Эта тропа<br />никуда не ведёт</h1>
+    <p>Но на карте осталось ещё много проверенных маршрутов.</p>
+    <a class="button button--accent" href={withBase("/")}>Вернуться к карте</a>
+  </main>
+</BaseLayout>

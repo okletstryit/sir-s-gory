@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SearchBox from "../components/SearchBox";
+import { getPosts, postUrl } from "../lib/content";
+
+const posts = await getPosts();
+const records = posts.map((post) => ({
+  url: postUrl(post.id),
+  title: post.data.title,
+  excerpt: post.data.excerpt,
+  tags: post.data.tags,
+}));
+---
+
+<BaseLayout
+  title="Поиск"
+  description="Поиск по путевым историям, местам и хештегам канала «Сэр с горы»."
+>
+  <main class="search-page" data-pagefind-ignore>
+    <header class="search-hero">
+      <span class="section-kicker">По всему путевому журналу</span>
+      <h1>Найти свою<br /><em>точку на карте</em></h1>
+      <p>Ищите по местам, историям и деталям — поиск работает прямо в браузере.</p>
+    </header>
+    <SearchBox records={records} client:load />
+  </main>
+</BaseLayout>

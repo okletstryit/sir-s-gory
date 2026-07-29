@@ -1,0 +1,143 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import MapExplorer, { type MapPoint } from "../components/MapExplorer";
+import PostCard from "../components/PostCard.astro";
+import { getPosts, getTags, postUrl, tagUrl, withBase } from "../lib/content";
+
+const posts = await getPosts();
+const tags = getTags(posts);
+const pointCount = posts.reduce((total, post) => total + post.data.locations.length, 0);
+const mapPoints: MapPoint[] = posts
+  .slice()
+  .reverse()
+  .flatMap((post) => post.data.locations.map((location) => ({
+    ...location,
+    postId: post.id,
+    title: post.data.title,
+    date: new Intl.DateTimeFormat("ru-RU", {
+      day: "numeric",
+      month: "short",
+    }).format(new Date(post.data.date)),
+    country: post.data.country,
+    image: post.data.images[0] ? withBase(post.data.images[0]) : undefined,
+    url: postUrl(post.id),
+  })));
+---
+
+<BaseLayout>
+  <main data-pagefind-ignore>
+    <section class="hero">
+      <div class="hero__copy">
+        <div class="eyebrow">
+          <span>Архив Telegram-канала</span>
+          <time>Карта · тексты · хештеги</time>
+        </div>
+        <h1>Путешествия,<br /><em>разложенные по карте</em></h1>
+        <p>
+          Все поездки «Сэра с горы» в одном живом архиве.
+          Ищите место на карте, читайте по хронологии или собирайте собственный маршрут из хештегов.
+        </p>
+        <div class="hero__actions">
+          <a class="button button--accent" href="#map">Открыть карту</a>
+          <a class="button button--ghost" href="#journal">Читать истории</a>
+        </div>
+        <div class="hero__stats">
+          <div><strong>{pointCount}</strong><span>места на карте</span></div>
+          <div><strong>{posts.length}</strong><span>записей в архиве</span></div>
+          <div><strong>{tags.length}</strong><span>хештегов в архиве</span></div>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <div class="hero__photo">
+          <img src={withBase("/media/5533/01.jpg")} alt="Дорога среди гор" />
+          <span class="photo-label">43.098603° N<br />19.050291° E</span>
+        </div>
+        <div class="hero__seal">
+          <img src={withBase("/brand/channel-avatar.jpg")} alt="" />
+        </div>
+        <div class="hero__caption">
+          <span>∞</span>
+          <p>Одна точка на карте<br />может открыть целую историю</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="archive-nav-section">
+      <header>
+        <span class="section-kicker">Как читать этот архив</span>
+        <h2>Выберите свой вход</h2>
+        <p>Архив растёт вместе с каналом: новые поездки сразу становятся частью общей карты, поиска и системы меток.</p>
+      </header>
+      <div class="archive-nav-grid">
+        <a class="archive-nav-card archive-nav-card--map" href="#map">
+          <span>01 / Пространство</span>
+          <strong>По карте</strong>
+          <p>Открывайте записи через координаты и смотрите, какие истории оказались рядом.</p>
+          <b aria-hidden="true">↘</b>
+        </a>
+        <a class="archive-nav-card archive-nav-card--search" href={withBase("/search/")}>
+          <span>02 / Смысл</span>
+          <strong>По словам</strong>
+          <p>Ищите города, блюда, цены, транспорт и любые детали внутри полного текста.</p>
+          <b aria-hidden="true">↗</b>
+        </a>
+        <a class="archive-nav-card archive-nav-card--tags" href={withBase("/tags/")}>
+          <span>03 / Связи</span>
+          <strong>По меткам</strong>
+          <p>Комбинируйте страны, серии и рубрики, чтобы получить точное пересечение.</p>
+          <b aria-hidden="true">+</b>
+        </a>
+      </div>
+    </section>
+
+    <section class="map-section" id="map">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">География канала</span>
+          <h2>Все маршруты<br /><em>на одной карте</em></h2>
+        </div>
+        <p>
+          Каждая метка — вход в конкретную запись. По мере импорта канала
+          здесь появятся новые города, страны и дороги.
+        </p>
+      </div>
+      <MapExplorer points={mapPoints} client:only="react" />
+    </section>
+
+    <section class="journal-section" id="journal">
+      <div class="section-heading section-heading--line">
+        <div>
+          <span class="section-kicker">Полевой журнал</span>
+          <h2>{posts.length} записей<br /><em>с дороги</em></h2>
+        </div>
+        <p>
+          Материалы идут в обратной хронологии канала. Новые импортированные
+          серии автоматически встанут сюда по дате публикации.
+        </p>
+      </div>
+
+      <div class="post-grid">
+        {posts.map((post, index) => <PostCard post={post} index={index} />)}
+      </div>
+    </section>
+
+    <section class="tag-section" id="tags">
+      <div>
+        <span class="section-kicker">Навигация как в Telegram</span>
+        <h2>Идите по<br /><em>хештегам</em></h2>
+      </div>
+      <div class="tag-cloud">
+        {tags.map(([tag, count], index) => (
+          <a href={tagUrl(tag)} style={`--tag-index:${index}`}>
+            <span>#{tag}</span>
+            <sup>{count}</sup>
+          </a>
+        ))}
+        <a class="tag-combine-link" href={withBase("/tags/")}>
+          <span>Сочетать метки →</span>
+        </a>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
