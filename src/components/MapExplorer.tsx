@@ -22,7 +22,15 @@ function escapeHtml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-export default function MapExplorer({ points }: { points: MapPoint[] }) {
+export default function MapExplorer({
+  points,
+  note,
+  ariaLabel = "Карта геопозиций из архива канала",
+}: {
+  points: MapPoint[];
+  note?: string;
+  ariaLabel?: string;
+}) {
   const mapElement = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,7 +91,7 @@ export default function MapExplorer({ points }: { points: MapPoint[] }) {
 
   return (
     <div className="map-shell">
-      <div ref={mapElement} className="map-canvas" aria-label="Карта геопозиций из архива канала" />
+      <div ref={mapElement} className="map-canvas" aria-label={ariaLabel} />
       <div className="map-compass" aria-hidden="true">
         <span>N</span>
         <svg viewBox="0 0 40 40">
@@ -91,7 +99,7 @@ export default function MapExplorer({ points }: { points: MapPoint[] }) {
           <path d="M20 36 14 18 20 21 26 18Z" />
         </svg>
       </div>
-      <div className="map-note">{points.length} точек из архива</div>
+      <div className="map-note">{note ?? `${points.length} точек из архива`}</div>
     </div>
   );
 }

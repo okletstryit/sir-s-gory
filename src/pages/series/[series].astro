@@ -1,7 +1,8 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import MapExplorer, { type MapPoint } from "../../components/MapExplorer";
 import PostCard from "../../components/PostCard.astro";
-import { formatDate, getPosts, pluralRu, seriesUrl, tagUrl, withBase } from "../../lib/content";
+import { formatDate, getPosts, pluralRu, postUrl, seriesUrl, tagUrl, withBase } from "../../lib/content";
 import { getSeries, type SeriesInfo } from "../../lib/series";
 
 export async function getStaticPaths() {
@@ -31,6 +32,20 @@ const cover = item.cover ? withBase(item.cover) : undefined;
 const dateRange = item.firstDate === item.lastDate
   ? formatDate(item.firstDate)
   : `${formatDate(item.firstDate)} — ${formatDate(item.lastDate)}`;
+const mapPoints: MapPoint[] = item.posts.flatMap((post) => (
+  post.data.locations.map((location) => ({
+    ...location,
+    postId: post.id,
+    title: post.data.title,
+    date: new Intl.DateTimeFormat("ru-RU", {
+      day: "numeric",
+      month: "short",
+    }).format(new Date(post.data.date)),
+    country: post.data.country,
+    image: post.data.images[0] ? withBase(post.data.images[0]) : undefined,
+    url: postUrl(post.id),
+  }))
+));
 ---
 
 <BaseLayout
@@ -79,6 +94,36 @@ const dateRange = item.firstDate === item.lastDate
         </figcaption>
       </figure>
     </header>
+
+    <section class:list={["series-map", { "series-map--empty": !mapPoints.length }]} id="route-map">
+      <header class="series-map__heading">
+        <div>
+          <span class="section-kicker">География поездки</span>
+          <h2>Карта<br /><em>этой серии</em></h2>
+        </div>
+        <p>
+          {mapPoints.length
+            ? "Каждая метка ведёт к той главе, где автор оставил координаты. Нажмите на точку, чтобы продолжить чтение с конкретного места."
+            : "В публикациях этой серии автор не оставлял точных координат, поэтому геопозиции на карте пока не отмечены."}
+        </p>
+      </header>
+      {mapPoints.length ? (
+        <div class="series-map__canvas">
+          <MapExplorer
+            points={mapPoints}
+            note={`${mapPoints.length} ${pluralRu(mapPoints.length, ["точка", "точки", "точек"])} в серии`}
+            ariaLabel={`Карта геопозиций серии «${item.title}»`}
+            client:only="react"
+          />
+        </div>
+      ) : (
+        <div class="series-map__empty">
+          <span><b>00</b></span>
+          <strong>Координаты не указаны</strong>
+          <p>Все главы серии всё равно доступны ниже в хронологическом порядке.</p>
+        </div>
+      )}
+    </section>
 
     <section class="series-chapters" id="chapters">
       <header class="section-heading section-heading--line">
