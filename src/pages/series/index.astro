@@ -1,0 +1,47 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SeriesCard from "../../components/SeriesCard.astro";
+import { getPosts, pluralRu, withBase } from "../../lib/content";
+import { getSeries } from "../../lib/series";
+
+const posts = await getPosts();
+const series = getSeries(posts);
+const countryCount = new Set(series.map((item) => item.country)).size;
+---
+
+<BaseLayout
+  title="Все серии"
+  description="Путешествия Telegram-канала «Сэр с горы», собранные в последовательные серии."
+>
+  <main class="series-page" data-pagefind-ignore>
+    <section class="series-catalog-hero">
+      <a href={withBase("/")}>← Вернуться на главную</a>
+      <div>
+        <span class="section-kicker">Главный способ чтения</span>
+        <h1>Путешествия<br /><em>по сериям</em></h1>
+      </div>
+      <div class="series-catalog-hero__aside">
+        <p>
+          Начинайте с первого поста и двигайтесь вместе с автором:
+          от знакомства с маршрутом до финальной карты и итогов поездки.
+        </p>
+        <div>
+          <strong>{series.length}</strong>
+          <span>{pluralRu(series.length, ["серия", "серии", "серий"])}</span>
+          <strong>{countryCount}</strong>
+          <span>{pluralRu(countryCount, ["страна", "страны", "стран"])}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="series-catalog">
+      <header>
+        <span>Сначала новые</span>
+        <span>{posts.length} записей внутри</span>
+      </header>
+      <div class="series-grid series-grid--catalog">
+        {series.map((item, index) => <SeriesCard item={item} index={index} />)}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

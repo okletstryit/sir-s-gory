@@ -1,12 +1,14 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MapExplorer, { type MapPoint } from "../components/MapExplorer";
-import PostCard from "../components/PostCard.astro";
+import SeriesCard from "../components/SeriesCard.astro";
 import { getPosts, getTags, postUrl, tagUrl, withBase } from "../lib/content";
+import { getSeries } from "../lib/series";
 
 const posts = await getPosts();
 const tags = getTags(posts);
-const latestPosts = posts.slice(0, 24);
+const series = getSeries(posts);
+const latestSeries = series.slice(0, 9);
 const pointCount = posts.reduce((total, post) => total + post.data.locations.length, 0);
 const mapPoints: MapPoint[] = posts
   .slice()
@@ -31,21 +33,21 @@ const mapPoints: MapPoint[] = posts
       <div class="hero__copy">
         <div class="eyebrow">
           <span>Архив Telegram-канала</span>
-          <time>Карта · тексты · хештеги</time>
+          <time>Серии · карта · поиск</time>
         </div>
-        <h1>Путешествия,<br /><em>разложенные по карте</em></h1>
+        <h1>Путешествия,<br /><em>собранные в серии</em></h1>
         <p>
           Все поездки «Сэра с горы» в одном живом архиве.
-          Ищите место на карте, читайте по хронологии или собирайте собственный маршрут из хештегов.
+          Выбирайте маршрут и читайте его как цельный путевой дневник — с первой записи до финальной карты.
         </p>
         <div class="hero__actions">
-          <a class="button button--accent" href="#map">Открыть карту</a>
-          <a class="button button--ghost" href="#journal">Читать истории</a>
+          <a class="button button--accent" href={withBase("/series/")}>Выбрать серию</a>
+          <a class="button button--ghost" href="#map">Открыть карту</a>
         </div>
         <div class="hero__stats">
-          <div><strong>{pointCount}</strong><span>места на карте</span></div>
+          <div><strong>{series.length}</strong><span>серии путешествий</span></div>
           <div><strong>{posts.length}</strong><span>записей в архиве</span></div>
-          <div><strong>{tags.length}</strong><span>хештегов в архиве</span></div>
+          <div><strong>{pointCount}</strong><span>места на карте</span></div>
         </div>
       </div>
 
@@ -71,23 +73,48 @@ const mapPoints: MapPoint[] = posts
         <p>Архив растёт вместе с каналом: новые поездки сразу становятся частью общей карты, поиска и системы меток.</p>
       </header>
       <div class="archive-nav-grid">
-        <a class="archive-nav-card archive-nav-card--map" href="#map">
-          <span>01 / Пространство</span>
+        <a class="archive-nav-card archive-nav-card--map" href={withBase("/series/")}>
+          <span>01 / Главный маршрут</span>
+          <strong>По сериям</strong>
+          <p>Читайте каждую поездку с самого начала — последовательно, как главу большой книги.</p>
+          <b aria-hidden="true">→</b>
+        </a>
+        <a class="archive-nav-card archive-nav-card--search" href="#map">
+          <span>02 / Пространство</span>
           <strong>По карте</strong>
           <p>Открывайте записи через координаты и смотрите, какие истории оказались рядом.</p>
           <b aria-hidden="true">↘</b>
         </a>
-        <a class="archive-nav-card archive-nav-card--search" href={withBase("/search/")}>
-          <span>02 / Смысл</span>
+        <a class="archive-nav-card archive-nav-card--tags" href={withBase("/search/")}>
+          <span>03 / Детали</span>
           <strong>По словам</strong>
           <p>Ищите города, блюда, цены, транспорт и любые детали внутри полного текста.</p>
           <b aria-hidden="true">↗</b>
         </a>
-        <a class="archive-nav-card archive-nav-card--tags" href={withBase("/tags/")}>
-          <span>03 / Связи</span>
-          <strong>По меткам</strong>
-          <p>Комбинируйте страны, серии и рубрики, чтобы получить точное пересечение.</p>
-          <b aria-hidden="true">+</b>
+      </div>
+    </section>
+
+    <section class="home-series-section" id="series">
+      <div class="section-heading section-heading--line">
+        <div>
+          <span class="section-kicker">Путевые циклы</span>
+          <h2>Сначала маршрут,<br /><em>потом главы</em></h2>
+        </div>
+        <p>
+          Внутри серии материалы расположены в прямой хронологии:
+          от первого знакомства с местом до выводов, цен и итоговой карты.
+        </p>
+      </div>
+      <div class="series-grid">
+        {latestSeries.map((item, index) => <SeriesCard item={item} index={index} />)}
+      </div>
+      <div class="journal-more">
+        <p>
+          <strong>{series.length}</strong>
+          <span>серии уже собраны в каталоге</span>
+        </p>
+        <a class="button button--accent" href={withBase("/series/")}>
+          Смотреть все серии →
         </a>
       </div>
     </section>
@@ -104,33 +131,6 @@ const mapPoints: MapPoint[] = posts
         </p>
       </div>
       <MapExplorer points={mapPoints} client:only="react" />
-    </section>
-
-    <section class="journal-section" id="journal">
-      <div class="section-heading section-heading--line">
-        <div>
-          <span class="section-kicker">Полевой журнал</span>
-          <h2>Свежие записи<br /><em>с дороги</em></h2>
-        </div>
-        <p>
-          Здесь — последние материалы в обратной хронологии. Полный журнал
-          разбит на быстрые статические страницы и доступен по ссылке ниже.
-        </p>
-      </div>
-
-      <div class="post-grid">
-        {latestPosts.map((post, index) => <PostCard post={post} index={index} />)}
-      </div>
-
-      <div class="journal-more">
-        <p>
-          <strong>{posts.length}</strong>
-          <span>записей уже собрано в полном архиве</span>
-        </p>
-        <a class="button button--accent" href={withBase("/archive/")}>
-          Открыть весь журнал →
-        </a>
-      </div>
     </section>
 
     <section class="tag-section" id="tags">

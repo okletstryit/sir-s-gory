@@ -1,0 +1,48 @@
+---
+import type { SeriesInfo } from "../lib/series";
+import { formatDate, pluralRu, seriesUrl, withBase } from "../lib/content";
+
+interface Props {
+  item: SeriesInfo;
+  index?: number;
+}
+
+const { item, index = 0 } = Astro.props;
+const cover = item.cover ? withBase(item.cover) : undefined;
+const url = seriesUrl(item.slug);
+const dateRange = item.firstDate === item.lastDate
+  ? formatDate(item.firstDate)
+  : `${formatDate(item.firstDate)} — ${formatDate(item.lastDate)}`;
+---
+
+<article class="series-card" style={`--series-delay:${Math.min(index, 8) * 55}ms`}>
+  <a class="series-card__visual" href={url} aria-label={item.title}>
+    {cover ? (
+      <img src={cover} alt="" loading="lazy" />
+    ) : (
+      <span class="series-card__placeholder">{item.country}</span>
+    )}
+    <span class="series-card__order">{String(index + 1).padStart(2, "0")}</span>
+    <span class="series-card__open" aria-hidden="true">↗</span>
+  </a>
+  <div class="series-card__body">
+    <p>
+      <span>{item.country}</span>
+      <time>{dateRange}</time>
+    </p>
+    <h2><a href={url}>{item.title}</a></h2>
+    <div>
+      <span>
+        {item.posts.length}
+        {" "}
+        {pluralRu(item.posts.length, ["запись", "записи", "записей"])}
+      </span>
+      <span>
+        {item.pointCount}
+        {" "}
+        {pluralRu(item.pointCount, ["точка", "точки", "точек"])}
+      </span>
+      <a href={url}>Читать с начала →</a>
+    </div>
+  </div>
+</article>

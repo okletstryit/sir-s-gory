@@ -1,0 +1,114 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostCard from "../../components/PostCard.astro";
+import { formatDate, getPosts, pluralRu, seriesUrl, tagUrl, withBase } from "../../lib/content";
+import { getSeries, type SeriesInfo } from "../../lib/series";
+
+export async function getStaticPaths() {
+  const allSeries = getSeries(await getPosts());
+
+  return allSeries.map((item, index) => ({
+    params: { series: item.slug },
+    props: {
+      item,
+      previous: allSeries[index - 1],
+      next: allSeries[index + 1],
+    },
+  }));
+}
+
+const {
+  item,
+  previous,
+  next,
+}: {
+  item: SeriesInfo;
+  previous?: SeriesInfo;
+  next?: SeriesInfo;
+} = Astro.props;
+
+const cover = item.cover ? withBase(item.cover) : undefined;
+const dateRange = item.firstDate === item.lastDate
+  ? formatDate(item.firstDate)
+  : `${formatDate(item.firstDate)} — ${formatDate(item.lastDate)}`;
+---
+
+<BaseLayout
+  title={item.title}
+  description={`${item.title}: ${item.posts.length} публикаций из серии Telegram-канала «Сэр с горы».`}
+  image={item.cover}
+>
+  <main class="series-detail-page" data-pagefind-ignore>
+    <nav class="post-breadcrumbs">
+      <a href={withBase("/")}>Главная</a>
+      <span>/</span>
+      <a href={withBase("/series/")}>Серии</a>
+      <span>/</span>
+      <span>{item.title}</span>
+    </nav>
+
+    <header class="series-detail-hero">
+      <div class="series-detail-hero__copy">
+        <span class="section-kicker">{item.country} · читать с начала</span>
+        <h1>{item.title}</h1>
+        <p>{item.excerpt}</p>
+        <div class="series-detail-stats">
+          <div>
+            <strong>{item.posts.length}</strong>
+            <span>{pluralRu(item.posts.length, ["запись", "записи", "записей"])}</span>
+          </div>
+          <div>
+            <strong>{item.pointCount}</strong>
+            <span>{pluralRu(item.pointCount, ["геоточка", "геоточки", "геоточек"])}</span>
+          </div>
+        </div>
+        <div class="series-detail-actions">
+          <a class="button button--accent" href="#chapters">Начать чтение ↓</a>
+          <a class="button button--ghost" href={tagUrl(item.slug)}>Хештег серии</a>
+        </div>
+      </div>
+      <figure class="series-detail-cover">
+        {cover ? (
+          <img src={cover} alt="" />
+        ) : (
+          <span>{item.country}</span>
+        )}
+        <figcaption>
+          <span>{dateRange}</span>
+          <span>#{item.slug}</span>
+        </figcaption>
+      </figure>
+    </header>
+
+    <section class="series-chapters" id="chapters">
+      <header class="section-heading section-heading--line">
+        <div>
+          <span class="section-kicker">От первого поста к финалу</span>
+          <h2>Все главы<br /><em>по порядку</em></h2>
+        </div>
+        <p>
+          Здесь хронология прямая: первый материал серии стоит первым,
+          поэтому маршрут можно читать как цельный путевой дневник.
+        </p>
+      </header>
+      <div class="post-grid">
+        {item.posts.map((post, index) => <PostCard post={post} index={index} />)}
+      </div>
+    </section>
+
+    <nav class="series-neighbors" aria-label="Другие серии">
+      {previous ? (
+        <a href={seriesUrl(previous.slug)}>
+          <span>← Серия новее</span>
+          <strong>{previous.title}</strong>
+        </a>
+      ) : <span />}
+      {next ? (
+        <a href={seriesUrl(next.slug)}>
+          <span>Серия раньше →</span>
+          <strong>{next.title}</strong>
+        </a>
+      ) : <span />}
+    </nav>
+  </main>
+</BaseLayout>

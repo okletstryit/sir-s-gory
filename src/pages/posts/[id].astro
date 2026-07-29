@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { formatDate, getPosts, pluralRu, postUrl, tagUrl, withBase } from "../../lib/content";
+import { formatDate, getPosts, pluralRu, postUrl, seriesUrl, tagUrl, withBase } from "../../lib/content";
 import { render } from "astro:content";
 
 export async function getStaticPaths() {
@@ -13,9 +13,14 @@ export async function getStaticPaths() {
 
 const { post, posts } = Astro.props;
 const { Content } = await render(post);
-const currentIndex = posts.findIndex((item) => item.id === post.id);
-const newer = currentIndex > 0 ? posts[currentIndex - 1] : undefined;
-const older = currentIndex < posts.length - 1 ? posts[currentIndex + 1] : undefined;
+const seriesPosts = posts
+  .filter((item) => item.data.series === post.data.series)
+  .sort((a, b) => a.data.publishedAt.localeCompare(b.data.publishedAt));
+const currentIndex = seriesPosts.findIndex((item) => item.id === post.id);
+const previousChapter = currentIndex > 0 ? seriesPosts[currentIndex - 1] : undefined;
+const nextChapter = currentIndex < seriesPosts.length - 1
+  ? seriesPosts[currentIndex + 1]
+  : undefined;
 const cover = post.data.images[0] ? withBase(post.data.images[0]) : undefined;
 const gallery = post.data.images.slice(1).map(withBase);
 ---
@@ -29,7 +34,7 @@ const gallery = post.data.images.slice(1).map(withBase);
     <div class="post-breadcrumbs" data-pagefind-ignore>
       <a href={withBase("/")}>Главная</a>
       <span>/</span>
-      <a href={tagUrl(post.data.series)}>{post.data.country}</a>
+      <a href={seriesUrl(post.data.series)}>{post.data.country} · серия</a>
       <span>/</span>
       <span>{post.data.telegramId}</span>
     </div>
@@ -106,16 +111,16 @@ const gallery = post.data.images.slice(1).map(withBase);
     </article>
 
     <nav class="post-pagination" aria-label="Другие истории" data-pagefind-ignore>
-      {older ? (
-        <a href={postUrl(older.id)}>
-          <span>← Раньше</span>
-          <strong>{older.data.title}</strong>
+      {previousChapter ? (
+        <a href={postUrl(previousChapter.id)}>
+          <span>← Предыдущая глава</span>
+          <strong>{previousChapter.data.title}</strong>
         </a>
       ) : <span />}
-      {newer ? (
-        <a href={postUrl(newer.id)}>
-          <span>Позже →</span>
-          <strong>{newer.data.title}</strong>
+      {nextChapter ? (
+        <a href={postUrl(nextChapter.id)}>
+          <span>Следующая глава →</span>
+          <strong>{nextChapter.data.title}</strong>
         </a>
       ) : <span />}
     </nav>

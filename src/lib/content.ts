@@ -41,6 +41,10 @@ export function postUrl(id: string) {
   return withBase(`/posts/${id}/`);
 }
 
+export function seriesUrl(slug: string) {
+  return withBase(`/series/${encodeURIComponent(slug)}/`);
+}
+
 export function pluralRu(value: number, forms: [string, string, string]) {
   const mod100 = value % 100;
   const mod10 = value % 10;
