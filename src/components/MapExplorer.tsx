@@ -12,6 +12,7 @@ export type MapPoint = {
   country: string;
   image?: string;
   url: string;
+  anchorId?: string;
 };
 
 function escapeHtml(value: string) {
@@ -26,10 +27,12 @@ export default function MapExplorer({
   points,
   note,
   ariaLabel = "Карта геопозиций из архива канала",
+  actionLabel = "Читать историю →",
 }: {
   points: MapPoint[];
   note?: string;
   ariaLabel?: string;
+  actionLabel?: string;
 }) {
   const mapElement = useRef<HTMLDivElement>(null);
 
@@ -43,14 +46,52 @@ export default function MapExplorer({
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {
-        attribution: "© OpenStreetMap",
+        attribution: "© OpenStreetMap contributors",
         maxZoom: 18,
       },
     ).addTo(map);
 
     const bounds: [number, number][] = [];
+    const markersByAnchor = new Map<string, L.Marker>();
+    let activeMarker: L.Marker | undefined;
+    let pendingPopupOpen: (() => void) | undefined;
+
+    const activateMarker = (marker: L.Marker) => {
+      activeMarker?.getElement()?.classList.remove("route-marker-wrap--active");
+      activeMarker = marker;
+      marker.getElement()?.classList.add("route-marker-wrap--active");
+
+      const targetZoom = Math.max(map.getZoom(), 15);
+      const target = marker.getLatLng();
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const alreadyFocused = map.getZoom() === targetZoom && map.getCenter().equals(target);
+
+      if (pendingPopupOpen) {
+        map.off("moveend", pendingPopupOpen);
+        pendingPopupOpen = undefined;
+      }
+
+      if (reduceMotion || alreadyFocused) {
+        map.setView(marker.getLatLng(), targetZoom);
+        marker.openPopup();
+      } else {
+        pendingPopupOpen = () => {
+          pendingPopupOpen = undefined;
+          if (activeMarker === marker) marker.openPopup();
+        };
+        map.once("moveend", pendingPopupOpen);
+        map.flyTo(target, targetZoom, { duration: 0.65 });
+      }
+    };
+
+    const activateMarkerFromHash = () => {
+      const anchorId = decodeURIComponent(window.location.hash.slice(1));
+      const marker = markersByAnchor.get(anchorId);
+      if (marker) activateMarker(marker);
+    };
+
     points.forEach((point, index) => {
       bounds.push([point.lat, point.lng]);
       const icon = L.divIcon({
@@ -64,8 +105,11 @@ export default function MapExplorer({
       const image = point.image
         ? `<img src="${escapeHtml(point.image)}" alt="">`
         : "";
+      const externalLinkAttributes = /^(?:https?:)?\/\//.test(point.url)
+        ? ' target="_blank" rel="noreferrer"'
+        : "";
 
-      L.marker([point.lat, point.lng], { icon })
+      const marker = L.marker([point.lat, point.lng], { icon })
         .addTo(map)
         .bindPopup(`
           <article class="map-popup">
@@ -74,20 +118,42 @@ export default function MapExplorer({
               <span>${escapeHtml(point.country)} · ${escapeHtml(point.date)}</span>
               <h3>${escapeHtml(point.title)}</h3>
               <p>${escapeHtml(point.label)}</p>
-              <a href="${escapeHtml(point.url)}">Читать историю →</a>
+              <a href="${escapeHtml(point.url)}"${externalLinkAttributes}>${escapeHtml(actionLabel)}</a>
             </div>
           </article>
         `, { maxWidth: 310, minWidth: 250 });
+
+      if (point.anchorId) markersByAnchor.set(point.anchorId, marker);
     });
 
-    if (bounds.length) {
+    if (bounds.length === 1) {
+      map.setView(bounds[0], 14);
+    } else if (bounds.length > 1) {
       map.fitBounds(bounds, { padding: [38, 38] });
     }
 
+    const handleHashChange = () => activateMarkerFromHash();
+    const handleCoordinateLinkClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const link = target.closest<HTMLAnchorElement>("a.geo-coordinate-link, a[data-map-point]");
+      const anchorId = link?.hash ? decodeURIComponent(link.hash.slice(1)) : "";
+      const marker = markersByAnchor.get(anchorId);
+      if (marker) window.setTimeout(() => activateMarker(marker), 0);
+    };
+
+    window.addEventListener("hashchange", handleHashChange);
+    document.addEventListener("click", handleCoordinateLinkClick);
+    activateMarkerFromHash();
+
     return () => {
+      if (pendingPopupOpen) map.off("moveend", pendingPopupOpen);
+      window.removeEventListener("hashchange", handleHashChange);
+      document.removeEventListener("click", handleCoordinateLinkClick);
       map.remove();
     };
-  }, [points]);
+  }, [actionLabel, points]);
 
   return (
     <div className="map-shell">

@@ -658,6 +658,18 @@ input {
   border: 0;
 }
 
+.route-marker-wrap--active {
+  z-index: 1000 !important;
+}
+
+.route-marker-wrap--active .route-marker {
+  transform: rotate(-45deg) scale(1.18);
+  background: #fff4cf;
+  box-shadow:
+    0 0 0 7px rgba(255, 178, 28, 0.3),
+    4px 4px 0 rgba(23, 26, 23, 0.85);
+}
+
 .route-marker {
   display: grid;
   width: 38px;
@@ -672,7 +684,7 @@ input {
   font-size: 10px;
   font-weight: 800;
   transform: rotate(-45deg);
-  transition: transform 160ms ease;
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .route-marker b {
@@ -1878,6 +1890,22 @@ input {
   color: var(--signal-deep);
 }
 
+.post-content .geo-coordinate-link {
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.post-content .geo-coordinate-link code {
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.post-content .geo-coordinate-link:hover code,
+.post-content .geo-coordinate-link:focus-visible code {
+  color: var(--ink);
+  border-color: var(--signal-deep);
+  background: color-mix(in srgb, var(--signal) 35%, transparent);
+}
+
 .post-content code {
   padding: 2px 5px;
   color: var(--moss-dark);
@@ -1886,6 +1914,50 @@ input {
   font-family: var(--sans);
   font-size: 0.78em;
   font-weight: 700;
+}
+
+.post-map-section {
+  position: relative;
+  margin-top: 110px;
+  padding-top: 34px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 100px;
+}
+
+.map-anchor-target {
+  position: absolute;
+  top: -90px;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.post-map-heading {
+  display: grid;
+  margin-bottom: 38px;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: end;
+  gap: 70px;
+}
+
+.post-map-heading h2 {
+  font-size: clamp(42px, 5vw, 72px);
+}
+
+.post-map-heading > p {
+  max-width: 480px;
+  margin: 0 0 7px auto;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.post-map-section .map-shell {
+  height: min(620px, 68vh);
+  min-height: 460px;
+  border-color: var(--line);
+  box-shadow: 0 24px 70px rgba(23, 26, 23, 0.18);
 }
 
 .post-content blockquote {
@@ -3079,6 +3151,28 @@ input {
   .post-content {
     font-size: 17px;
     line-height: 1.75;
+  }
+
+  .post-map-section {
+    margin-top: 75px;
+  }
+
+  .post-map-heading {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .post-map-heading h2 {
+    font-size: 46px;
+  }
+
+  .post-map-heading > p {
+    margin-left: 0;
+  }
+
+  .post-map-section .map-shell {
+    height: 62vh;
+    min-height: 430px;
   }
 
   .photo-journal {

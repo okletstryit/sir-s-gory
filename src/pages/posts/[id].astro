@@ -1,6 +1,8 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { formatDate, getPosts, pluralRu, postUrl, seriesUrl, tagUrl, withBase } from "../../lib/content";
+import { geoAnchorId, openStreetMapPointUrl } from "../../lib/geo";
+import MapExplorer, { type MapPoint } from "../../components/MapExplorer";
 import { render } from "astro:content";
 
 export async function getStaticPaths() {
@@ -23,6 +25,17 @@ const nextChapter = currentIndex < seriesPosts.length - 1
   : undefined;
 const cover = post.data.images[0] ? withBase(post.data.images[0]) : undefined;
 const gallery = post.data.images.slice(1).map(withBase);
+const mapPoints: MapPoint[] = post.data.locations.map((location, index) => ({
+  ...location,
+  label: `Точка ${index + 1} · ${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}`,
+  postId: post.id,
+  title: post.data.title,
+  date: formatDate(post.data.date),
+  country: post.data.country,
+  image: cover,
+  url: openStreetMapPointUrl(location.lat, location.lng),
+  anchorId: geoAnchorId(location.lat, location.lng),
+}));
 ---
 
 <BaseLayout
@@ -72,9 +85,9 @@ const gallery = post.data.images.slice(1).map(withBase);
             <span class="aside-label">На карте</span>
             {post.data.locations.map((location, index) => (
               <a
-                href={`https://www.openstreetmap.org/?mlat=${location.lat}&mlon=${location.lng}#map=14/${location.lat}/${location.lng}`}
-                target="_blank"
-                rel="noreferrer"
+                href={`#${geoAnchorId(location.lat, location.lng)}`}
+                data-map-point
+                aria-label={`Показать точку ${index + 1} на карте`}
               >
                 <b>{String(index + 1).padStart(2, "0")}</b>
                 <span>{location.lat.toFixed(6)}<br />{location.lng.toFixed(6)}</span>
@@ -91,6 +104,31 @@ const gallery = post.data.images.slice(1).map(withBase);
           <Content />
         </div>
       </div>
+
+      {mapPoints.length > 0 && (
+        <section class="post-map-section" aria-labelledby="post-map-title" data-pagefind-ignore>
+          {mapPoints.map((point) => (
+            <span id={point.anchorId} class="map-anchor-target" aria-hidden="true" />
+          ))}
+          <header class="post-map-heading">
+            <div>
+              <span class="section-kicker">Маршрут записи</span>
+              <h2 id="post-map-title">Все точки<br /><em>на одной карте</em></h2>
+            </div>
+            <p>
+              Нажмите на координаты в тексте или номер точки слева —
+              карта приблизит нужное место и откроет его описание.
+            </p>
+          </header>
+          <MapExplorer
+            points={mapPoints}
+            note={`${mapPoints.length} ${pluralRu(mapPoints.length, ["точка", "точки", "точек"])} в записи`}
+            ariaLabel={`Карта геопозиций записи «${post.data.title}»`}
+            actionLabel="Открыть в OpenStreetMap ↗"
+            client:only="react"
+          />
+        </section>
+      )}
 
       {gallery.length > 0 && (
         <section class="photo-journal" data-pagefind-ignore>
