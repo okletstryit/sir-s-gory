@@ -236,7 +236,21 @@ const turndown = new TurndownService({
 
 turndown.addRule("telegramBreak", {
   filter: "br",
-  replacement: () => "\n",
+  replacement: (_, node) => {
+    if (node.previousSibling?.nodeName === "BR") return "";
+    if (node.nextSibling?.nodeName === "BR") return "\n\n";
+    if (
+      ["BLOCKQUOTE", "DIV", "OL", "P", "PRE", "UL"].includes(
+        node.previousSibling?.nodeName,
+      )
+      || ["BLOCKQUOTE", "DIV", "OL", "P", "PRE", "UL"].includes(
+        node.nextSibling?.nodeName,
+      )
+    ) {
+      return "\n\n";
+    }
+    return "\\\n";
+  },
 });
 
 turndown.addRule("telegramCode", {
@@ -376,6 +390,17 @@ function parsePage(html) {
     const tags = [];
     const textClone = textNode.clone();
 
+    textClone.find("b, em, i, span, strong").each((__, element) => {
+      const inline = $(element);
+      while (inline.contents().first().get(0)?.name === "br") {
+        inline.before(inline.contents().first());
+      }
+      while (inline.contents().last().get(0)?.name === "br") {
+        inline.after(inline.contents().last());
+      }
+      if (!inline.text().trim() && !inline.children().length) inline.remove();
+    });
+
     textClone.find('a[href*="?q=%23"]').each((__, anchor) => {
       const element = $(anchor);
       const tag = normalizeTag(element.text());
@@ -412,6 +437,113 @@ function parsePage(html) {
 
   const before = Number($("[data-before]").first().attr("data-before"));
   return { posts, before: Number.isFinite(before) ? before : undefined };
+}
+
+async function collectPosts({ quiet = false } = {}) {
+  const collected = new Map();
+
+  for (const item of series) {
+    let cursor = item.before;
+    let reachedStart = false;
+
+    while (cursor && !reachedStart) {
+      const url = `https://t.me/s/${channel}?before=${cursor}`;
+      if (!quiet) console.log(`Reading ${item.country}: ${url}`);
+      const { posts, before } = parsePage(await fetchHtml(url));
+
+      for (const post of posts) {
+        if (post.id < item.firstId) reachedStart = true;
+        if (
+          post.id >= item.firstId
+          && post.id <= item.lastId
+          && !item.exclude.has(post.id)
+        ) {
+          collected.set(post.id, {
+            ...post,
+            country: item.country,
+            series: item.slug,
+            tags: [
+              ...new Set([
+                ...post.tags,
+                normalizeTag(item.country.replace(/\s+/gu, "_")),
+                item.slug,
+              ]),
+            ],
+          });
+        }
+      }
+
+      if (!before || before >= cursor) break;
+      cursor = before;
+    }
+  }
+
+  return [...collected.values()].sort((a, b) => a.id - b.id);
+}
+
+function splitMarkdown(markdown) {
+  const match = markdown.match(
+    /^(---\r?\n[\s\S]*?\r?\n---\r?\n)(?:\r?\n)?([\s\S]*?)\r?\n?$/u,
+  );
+  if (!match) return null;
+  return { frontmatter: match[1], body: match[2] };
+}
+
+function comparableBody(value) {
+  return value
+    .replace(/\\\r?\n/gu, "\n")
+    .replace(/^>\s*$/gmu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+async function repairPostBodies(posts, { write }) {
+  let changed = 0;
+  let unchanged = 0;
+  const skipped = [];
+
+  for (const post of posts) {
+    const filePath = path.join(contentDir, `${post.id}.md`);
+    let markdown;
+    try {
+      markdown = await readFile(filePath, "utf8");
+    } catch {
+      skipped.push(`${post.id} (file not found)`);
+      continue;
+    }
+
+    const current = splitMarkdown(markdown);
+    if (!current) {
+      skipped.push(`${post.id} (invalid frontmatter)`);
+      continue;
+    }
+
+    if (comparableBody(current.body) !== comparableBody(post.body)) {
+      skipped.push(`${post.id} (content differs)`);
+      continue;
+    }
+
+    if (current.body === post.body) {
+      unchanged += 1;
+      continue;
+    }
+
+    changed += 1;
+    if (write) {
+      await writeFile(
+        filePath,
+        `${current.frontmatter}\n${post.body}\n`,
+        "utf8",
+      );
+    }
+  }
+
+  console.log(
+    `${write ? "Updated" : "Would update"}: ${changed}; unchanged: ${unchanged}; skipped: ${skipped.length}.`,
+  );
+  if (skipped.length) {
+    console.warn(`Skipped posts: ${skipped.join(", ")}`);
+  }
 }
 
 async function downloadMedia(post) {
@@ -501,51 +633,21 @@ async function importLogo() {
 }
 
 async function main() {
+  if (process.argv.includes("--repair-breaks-only")) {
+    const posts = await collectPosts({ quiet: true });
+    await repairPostBodies(posts, {
+      write: process.argv.includes("--write"),
+    });
+    return;
+  }
+
   await Promise.all([
     mkdir(contentDir, { recursive: true }),
     mkdir(mediaRoot, { recursive: true }),
     importLogo(),
   ]);
 
-  const collected = new Map();
-
-  for (const item of series) {
-    let cursor = item.before;
-    let reachedStart = false;
-
-    while (cursor && !reachedStart) {
-      const url = `https://t.me/s/${channel}?before=${cursor}`;
-      console.log(`Reading ${item.country}: ${url}`);
-      const { posts, before } = parsePage(await fetchHtml(url));
-
-      for (const post of posts) {
-        if (post.id < item.firstId) reachedStart = true;
-        if (
-          post.id >= item.firstId
-          && post.id <= item.lastId
-          && !item.exclude.has(post.id)
-        ) {
-          collected.set(post.id, {
-            ...post,
-            country: item.country,
-            series: item.slug,
-            tags: [
-              ...new Set([
-                ...post.tags,
-                normalizeTag(item.country.replace(/\s+/gu, "_")),
-                item.slug,
-              ]),
-            ],
-          });
-        }
-      }
-
-      if (!before || before >= cursor) break;
-      cursor = before;
-    }
-  }
-
-  const posts = [...collected.values()].sort((a, b) => a.id - b.id);
+  const posts = await collectPosts();
   for (const post of posts) {
     console.log(`Importing ${post.id}: ${post.title}`);
     const images = await downloadMedia(post);
